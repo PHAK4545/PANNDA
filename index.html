@@ -1,0 +1,1244 @@
+<!DOCTYPE html>
+<html lang="km" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PANNDA FREE — TradingView Terminal &amp; Confirm 6/6</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter, JetBrains Mono & Kantumruy Pro (Khmer) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&family=Kantumruy+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'Kantumruy Pro', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        tvbg: '#0b0e14',
+                        tvpanel: '#131722',
+                        tvcard: '#161b26',
+                        tvborder: '#262b38',
+                    }
+                }
+            }
+        };
+    </script>
+    <style>
+        html, body {
+            background-color: #0b0e14;
+            color: #d1d4dc;
+            overflow-x: hidden;
+        }
+        /* Clean subtle scrollbars */
+        .thin-scroll::-webkit-scrollbar { width: 5px; height: 5px; }
+        .thin-scroll::-webkit-scrollbar-track { background: #0b0e14; }
+        .thin-scroll::-webkit-scrollbar-thumb { background: #2a2e39; border-radius: 999px; }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+        /* Glassmorphic accents */
+        .glass-panel {
+            background: linear-gradient(145deg, rgba(22, 27, 38, 0.92), rgba(13, 17, 26, 0.96));
+            border: 1px solid rgba(42, 46, 57, 0.85);
+            backdrop-filter: blur(12px);
+        }
+
+        /* Animations */
+        @keyframes pulse-live {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.45; transform: scale(0.82); }
+        }
+        .animate-live { animation: pulse-live 1.8s infinite ease-in-out; }
+
+        @keyframes glow-buy {
+            0%, 100% { box-shadow: 0 0 18px rgba(16, 185, 129, 0.28), inset 0 0 18px rgba(16, 185, 129, 0.08); }
+            50% { box-shadow: 0 0 32px rgba(16, 185, 129, 0.5), inset 0 0 24px rgba(16, 185, 129, 0.14); }
+        }
+        @keyframes glow-sell {
+            0%, 100% { box-shadow: 0 0 18px rgba(244, 63, 94, 0.28), inset 0 0 18px rgba(244, 63, 94, 0.08); }
+            50% { box-shadow: 0 0 32px rgba(244, 63, 94, 0.5), inset 0 0 24px rgba(244, 63, 94, 0.14); }
+        }
+        @keyframes glow-wait {
+            0%, 100% { box-shadow: 0 0 14px rgba(245, 158, 11, 0.14); }
+            50% { box-shadow: 0 0 24px rgba(245, 158, 11, 0.28); }
+        }
+        .hero-buy { animation: glow-buy 2.2s infinite ease-in-out; }
+        .hero-sell { animation: glow-sell 2.2s infinite ease-in-out; }
+        .hero-wait { animation: glow-wait 2.8s infinite ease-in-out; }
+
+        /* Radial gauge transition */
+        #gaugeProgress {
+            transition: stroke-dashoffset 0.45s cubic-bezier(0.22, 1, 0.36, 1), stroke 0.3s ease;
+        }
+        /* Number input cleanup */
+        input[type="number"]::-webkit-inner-spin-button,
+        input[type="number"]::-webkit-outer-spin-button {
+            opacity: 0.45;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col font-sans antialiased selection:bg-amber-500/30 selection:text-amber-200">
+
+    <!-- ==================== 1. TOP NAVBAR ==================== -->
+    <header class="sticky top-0 z-40 bg-[#0d111a]/95 backdrop-blur-md border-b border-[#262b38] px-3 sm:px-5 py-2.5">
+        <div class="max-w-[1920px] mx-auto flex flex-wrap items-center justify-between gap-2.5">
+            <!-- Brand + Gold XAU Badge -->
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-400 via-yellow-500 to-amber-700 text-[#0b0e14] font-extrabold text-sm flex items-center justify-center shadow-lg shadow-amber-500/20 border border-amber-300/60 shrink-0 tracking-tight">
+                    XAU
+                </div>
+                <div class="leading-tight">
+                    <div class="flex items-center gap-2">
+                        <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-white">PANNDA</h1>
+                        <span class="text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-400 border border-amber-500/40 tracking-wider">FREE</span>
+                    </div>
+                    <p id="brandSubtitle" class="text-[10.5px] text-[#8a93a6]">TradingView ផ្ទាល់ • XAUUSD M15 • Sessions, Alert &amp; Trading Journal</p>
+                </div>
+            </div>
+
+            <!-- Controls Strip -->
+            <div class="flex flex-wrap items-center gap-2">
+                <!-- Symbol Selector -->
+                <select id="symbolSelect" aria-label="Select Trading Symbol"
+                    class="bg-[#131722] border border-[#2a2e39] hover:border-amber-500/50 focus:border-amber-400 rounded-lg px-2.5 py-1.5 text-xs font-mono font-bold text-white outline-none transition cursor-pointer">
+                    <option value="OANDA:XAUUSD">OANDA:XAUUSD</option>
+                    <option value="BINANCE:BTCUSDT">BINANCE:BTCUSDT</option>
+                    <option value="BINANCE:ETHUSDT">BINANCE:ETHUSDT</option>
+                    <option value="FX:EURUSD">FX:EURUSD</option>
+                </select>
+
+                <!-- Timeframe Selector -->
+                <select id="tfSelect" aria-label="Select Timeframe"
+                    class="bg-[#131722] border border-[#2a2e39] hover:border-amber-500/50 focus:border-amber-400 rounded-lg px-2.5 py-1.5 text-xs font-mono font-bold text-amber-400 outline-none transition cursor-pointer">
+                    <option value="1">1m</option>
+                    <option value="5">5m</option>
+                    <option value="15" selected>15m</option>
+                    <option value="30">30m</option>
+                    <option value="60">1h</option>
+                    <option value="240">4h</option>
+                    <option value="D">1D</option>
+                </select>
+
+                <!-- Alert ON/OFF Toggle -->
+                <button id="alertToggleBtn" type="button"
+                    class="px-3 py-1.5 rounded-lg text-xs font-bold border transition flex items-center gap-1.5 cursor-pointer bg-[#131722] border-amber-500/40 text-amber-300 hover:bg-amber-500/10">
+                    <span id="alertDot" class="w-2 h-2 rounded-full bg-[#5d6577]"></span>
+                    <span id="alertToggleText">Alert: OFF</span>
+                </button>
+
+                <!-- Live Candle Countdown -->
+                <div class="px-2.5 py-1.5 rounded-lg bg-[#131722] border border-[#2a2e39] font-mono text-xs font-bold text-white flex items-center gap-1.5" title="Time until current candle closes">
+                    <span id="countdownTf" class="text-[#8a93a6]">M15:</span>
+                    <span id="candleCountdown" class="text-sky-400">--:--</span>
+                </div>
+
+                <!-- Web Audio Test Sound -->
+                <button id="testSoundBtn" type="button"
+                    class="px-3 py-1.5 rounded-lg bg-[#1e222d] hover:bg-[#2a2e39] border border-[#2a2e39] text-[#d1d4dc] text-xs font-bold transition flex items-center gap-1.5 cursor-pointer">
+                    <svg class="w-3.5 h-3.5 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072M18.364 5.636a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"/>
+                    </svg>
+                    <span id="testSoundText">Test Sound</span>
+                </button>
+
+                <!-- EN / Khmer Switcher -->
+                <button id="langToggleBtn" type="button"
+                    class="px-3 py-1.5 rounded-lg bg-[#2962ff]/15 hover:bg-[#2962ff]/25 border border-[#2962ff]/40 text-[#7aa2ff] text-xs font-bold transition cursor-pointer">
+                    EN / ខ្មែរ
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- ==================== 2. LIVE MARKET SESSIONS BAR (UTC+7 / UTC) ==================== -->
+    <section class="bg-[#0f131d] border-b border-[#262b38] px-3 sm:px-5 py-2.5">
+        <div class="max-w-[1920px] mx-auto flex flex-col gap-2">
+            <!-- Session Header + Clocks -->
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+                <div class="flex items-center gap-2 flex-wrap">
+                    <span id="sessionsTitle" class="font-bold text-white">ម៉ោងទីផ្សារ (Market Sessions — UTC+7)</span>
+                    <span id="weekendBadge" class="hidden text-[10.5px] font-bold px-2.5 py-0.5 rounded-full bg-rose-500/15 border border-rose-500/40 text-rose-300">
+                        ⛔ ថ្ងៃចុងសប្តាហ៍ (សៅរ៍/អាទិត្យ) — ទីផ្សារ Spot Forex បិទ
+                    </span>
+                </div>
+                <div class="flex items-center gap-4 font-mono text-[11px]">
+                    <div><span class="text-[#8a93a6]">ICT (UTC+7):</span> <strong id="clockICT" class="text-amber-400">--:--:--</strong></div>
+                    <div><span class="text-[#8a93a6]">UTC:</span> <strong id="clockUTC" class="text-white">--:--:--</strong></div>
+                </div>
+            </div>
+
+            <!-- 3 Session Cards -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                <!-- Asian (Tokyo) -->
+                <div id="sessionAsiaCard" class="rounded-xl bg-[#131722] border border-[#262b38] px-3 py-2 flex items-center justify-between gap-2 transition">
+                    <div>
+                        <div class="flex items-center gap-1.5 text-xs font-bold text-white">
+                            <span>🌏</span>
+                            <span>Asian (Tokyo)</span>
+                        </div>
+                        <div class="text-[10px] font-mono text-[#8a93a6] mt-0.5">07:00 AM–04:00 PM (UTC+7) | 00:00–09:00 UTC</div>
+                    </div>
+                    <span id="sessionAsiaBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#1e222d] border border-[#2a2e39] text-[#8a93a6] shrink-0">● CLOSED</span>
+                </div>
+                <!-- London -->
+                <div id="sessionLondonCard" class="rounded-xl bg-[#131722] border border-[#262b38] px-3 py-2 flex items-center justify-between gap-2 transition">
+                    <div>
+                        <div class="flex items-center gap-1.5 text-xs font-bold text-white">
+                            <span>🇬🇧</span>
+                            <span>London</span>
+                        </div>
+                        <div class="text-[10px] font-mono text-[#8a93a6] mt-0.5">03:00 PM–12:00 AM (UTC+7) | 08:00–17:00 UTC</div>
+                    </div>
+                    <span id="sessionLondonBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#1e222d] border border-[#2a2e39] text-[#8a93a6] shrink-0">● CLOSED</span>
+                </div>
+                <!-- New York -->
+                <div id="sessionNYCard" class="rounded-xl bg-[#131722] border border-[#262b38] px-3 py-2 flex items-center justify-between gap-2 transition">
+                    <div>
+                        <div class="flex items-center gap-1.5 text-xs font-bold text-white">
+                            <span>🇺🇸</span>
+                            <span>New York</span>
+                        </div>
+                        <div class="text-[10px] font-mono text-[#8a93a6] mt-0.5">08:00 PM–05:00 AM (UTC+7) | 13:00–22:00 UTC</div>
+                    </div>
+                    <span id="sessionNYBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#1e222d] border border-[#2a2e39] text-[#8a93a6] shrink-0">● CLOSED</span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ==================== MAIN WORKSPACE GRID ==================== -->
+    <main class="flex-1 max-w-[1920px] w-full mx-auto p-3 sm:p-4 grid grid-cols-1 xl:grid-cols-12 gap-3.5 items-start">
+
+        <!-- LEFT COLUMN: TradingView Chart + Confirm 6/6 + Trading Journal -->
+        <div class="xl:col-span-8 flex flex-col gap-3.5 min-w-0">
+
+            <!-- 3. EMBEDDED TRADINGVIEW CHART -->
+            <section class="glass-panel rounded-2xl overflow-hidden shadow-2xl">
+                <div class="px-3.5 py-2 border-b border-[#262b38] flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <div class="flex items-center gap-2">
+                        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-live"></span>
+                        <span id="chartHeaderTitle" class="font-bold text-white">TradingView Chart ផ្ទាល់ (MAExp + RSI)</span>
+                    </div>
+                    <div class="flex items-center gap-3 text-[11px] text-[#8a93a6]">
+                        <span><span id="tzLabel">ម៉ោង</span>: <strong class="font-mono text-[#d1d4dc]">Asia/Phnom_Penh</strong></span>
+                    </div>
+                </div>
+                <div id="tv_chart_container" class="w-full h-[460px] sm:h-[520px] bg-[#131722]"></div>
+            </section>
+
+            <!-- 4. PROMINENT GLASSMORPHIC 'CONFIRM 6/6' ENTRY CONFIRMATION SECTION -->
+            <section class="glass-panel rounded-2xl p-4 sm:p-5 shadow-2xl flex flex-col gap-4">
+                <!-- Section Title + Live Market Price Sync Bar -->
+                <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-3 border-b border-[#262b38]">
+                    <div>
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <h2 id="confirmSectionTitle" class="text-sm sm:text-base font-extrabold text-white tracking-tight">
+                                បញ្ជាក់កន្លែង BUY / SELL — Confirm 6/6
+                            </h2>
+                            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#2962ff]/15 border border-[#2962ff]/40 text-[#7aa2ff]">
+                                ត្រូវគ្រប់លក្ខខណ្ឌទាំងអស់
+                            </span>
+                        </div>
+                        <p id="confirmSectionSub" class="text-[11px] text-[#8a93a6] mt-0.5">
+                            Strict 6-point confirmation engine: unlocks BUY/SELL only when all 6 conditions are verified.
+                        </p>
+                    </div>
+
+                    <!-- Live Price Sync Bar -->
+                    <div class="flex flex-wrap items-center gap-2 bg-[#0b0e14]/90 border border-[#262b38] rounded-xl p-1.5">
+                        <div class="flex flex-col px-2 leading-tight">
+                            <span class="text-[9.5px] uppercase tracking-wider text-[#8a93a6] font-semibold">Live Price</span>
+                            <div class="flex items-center gap-1.5">
+                                <span id="syncSourceBadge" class="text-[9px] font-mono px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30">MANUAL</span>
+                            </div>
+                        </div>
+                        <input id="livePriceInput" type="number" step="any" value="3637.03" aria-label="Live market price"
+                            class="w-28 sm:w-32 bg-[#131722] border border-[#2a2e39] focus:border-amber-400 rounded-lg px-2.5 py-1.5 text-xs font-mono font-bold text-white outline-none transition">
+                        <button id="applyLivePriceBtn" type="button"
+                            class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-[#0b0e14] text-xs font-extrabold transition cursor-pointer">
+                            Apply
+                        </button>
+                        <button id="syncApiBtn" type="button" title="Fetch live price from Binance API for crypto pairs"
+                            class="px-2.5 py-1.5 rounded-lg bg-[#1e222d] hover:bg-[#2a2e39] border border-[#2a2e39] text-[#d1d4dc] text-xs font-bold transition flex items-center gap-1 cursor-pointer">
+                            <svg class="w-3.5 h-3.5 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                            </svg>
+                            <span>Sync</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Glowing Status Hero Banner + Live SVG Radial Gauge -->
+                <div id="confirmHeroBanner" class="hero-wait rounded-2xl border border-amber-500/40 bg-gradient-to-r from-amber-500/12 via-[#131722]/90 to-[#0d111a]/90 p-4 flex flex-col sm:flex-row items-center justify-between gap-4 transition-all duration-300">
+                    <div class="flex flex-col items-center sm:items-start text-center sm:text-left gap-1">
+                        <div class="flex items-center gap-2">
+                            <span id="heroStatusDot" class="w-2.5 h-2.5 rounded-full bg-amber-400 animate-live"></span>
+                            <span id="heroStatusKicker" class="text-[11px] font-bold uppercase tracking-widest text-amber-300">STRICT CONFIRMATION GATE</span>
+                        </div>
+                        <div id="heroStatusText" class="text-xl sm:text-2xl font-extrabold tracking-tight text-amber-300">
+                            WAIT / រង់ចាំគ្រប់លក្ខខណ្ឌ (0/6)
+                        </div>
+                        <p id="heroStatusDesc" class="text-xs text-[#9aa4b8] max-w-xl">
+                            Choose BUY or SELL direction below and verify all 6 conditions to unlock the confirmed trade signal.
+                        </p>
+                        <!-- Direction Selector Pills for Checklist -->
+                        <div class="flex items-center gap-2 mt-2">
+                            <button id="dirBuyBtn" type="button"
+                                class="px-3.5 py-1.5 rounded-lg text-xs font-extrabold transition cursor-pointer bg-emerald-500 text-[#0b0e14] shadow-lg shadow-emerald-500/20">
+                                ▲ BUY Setup
+                            </button>
+                            <button id="dirSellBtn" type="button"
+                                class="px-3.5 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer bg-[#1a1f2c] text-[#9aa4b8] border border-[#2a2e39] hover:text-white">
+                                ▼ SELL Setup
+                            </button>
+                            <button id="autoCheckBtn" type="button"
+                                class="px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer bg-[#2962ff]/15 text-[#7aa2ff] border border-[#2962ff]/40 hover:bg-[#2962ff]/25">
+                                Reset 0/6
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Live SVG Radial Score Gauge (0% - 100%) -->
+                    <div class="relative w-28 h-28 shrink-0 flex items-center justify-center">
+                        <svg class="w-28 h-28 -rotate-90" viewBox="0 0 120 120">
+                            <circle cx="60" cy="60" r="50" fill="none" stroke="rgba(42,46,57,0.85)" stroke-width="10"/>
+                            <circle id="gaugeProgress" cx="60" cy="60" r="50" fill="none" stroke="#f59e0b" stroke-width="10"
+                                stroke-linecap="round" stroke-dasharray="314.16" stroke-dashoffset="314.16"/>
+                        </svg>
+                        <div class="absolute inset-0 flex flex-col items-center justify-center leading-none">
+                            <span id="gaugePct" class="font-mono text-2xl font-extrabold text-white">0%</span>
+                            <span id="gaugeCount" class="font-mono text-[11px] font-bold text-amber-300 mt-1">0 / 6</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Visual S2 -> S1 -> Pivot -> R1 -> R2 Price Position Meter -->
+                <div class="rounded-xl bg-[#0d111a] border border-[#262b38] p-3.5">
+                    <div class="flex items-center justify-between text-[11px] mb-2.5">
+                        <span id="meterTitle" class="font-bold text-white">ទីតាំងតម្លៃធៀបនឹង Support / Resistance (S2 → R2)</span>
+                        <span class="font-mono text-[#9aa4b8]">Live: <strong id="meterLivePrice" class="text-white">3637.03</strong></span>
+                    </div>
+                    <!-- Shaded Range Bar -->
+                    <div class="relative h-6 rounded-full bg-[#161b26] border border-[#2a2e39] overflow-visible">
+                        <!-- BUY Zone Highlight (S1 -> Pivot = 25% to 50%) -->
+                        <div class="absolute top-0 bottom-0 left-[25%] w-[25%] bg-emerald-500/20 border-x border-emerald-500/40 flex items-center justify-center">
+                            <span class="text-[9px] font-extrabold text-emerald-300 tracking-wider hidden sm:inline">BUY ZONE</span>
+                        </div>
+                        <!-- SELL Zone Highlight (R1 -> R2 = 75% to 100%) -->
+                        <div class="absolute top-0 bottom-0 left-[75%] w-[25%] rounded-r-full bg-rose-500/20 border-l border-rose-500/40 flex items-center justify-center">
+                            <span class="text-[9px] font-extrabold text-rose-300 tracking-wider hidden sm:inline">SELL ZONE</span>
+                        </div>
+                        <!-- Pivot Tick -->
+                        <div class="absolute top-0 bottom-0 left-[50%] w-0.5 bg-[#60a5fa]/70"></div>
+                        <!-- Animated Glowing Live Marker -->
+                        <div id="livePriceMarker" class="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 transition-all duration-500 z-10" style="left: 50%;">
+                            <div class="w-4 h-4 rounded-full bg-amber-400 border-2 border-white shadow-[0_0_12px_rgba(251,191,36,0.9)]"></div>
+                        </div>
+                    </div>
+                    <!-- Level Labels -->
+                    <div class="grid grid-cols-5 text-center mt-2 font-mono text-[10.5px]">
+                        <div class="text-left">
+                            <div class="text-emerald-400 font-bold">S2</div>
+                            <div id="lvlS2" class="text-[#d1d4dc]">--</div>
+                        </div>
+                        <div>
+                            <div class="text-emerald-300 font-bold">S1</div>
+                            <div id="lvlS1" class="text-[#d1d4dc]">--</div>
+                        </div>
+                        <div>
+                            <div class="text-sky-400 font-bold">Pivot</div>
+                            <div id="lvlPivot" class="text-white font-bold">--</div>
+                        </div>
+                        <div>
+                            <div class="text-rose-300 font-bold">R1</div>
+                            <div id="lvlR1" class="text-[#d1d4dc]">--</div>
+                        </div>
+                        <div class="text-right">
+                            <div class="text-rose-400 font-bold">R2</div>
+                            <div id="lvlR2" class="text-[#d1d4dc]">--</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Side-by-Side BUY Zone & SELL Zone Action Cards -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    <!-- BUY ZONE CARD -->
+                    <div class="rounded-xl p-3.5 border border-emerald-500/35 bg-gradient-to-br from-emerald-500/10 to-[#0d111a] flex flex-col gap-2.5">
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center gap-2">
+                                <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                                <span class="text-xs font-extrabold text-emerald-400 uppercase tracking-wider">▲ BUY Zone (S1 – Pivot)</span>
+                            </div>
+                            <span id="buyZoneBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#1e222d] border border-[#2a2e39] text-[#9aa4b8]">AWAY</span>
+                        </div>
+                        <div class="flex items-baseline justify-between font-mono">
+                            <span id="buyZoneRange" class="text-sm font-extrabold text-white">-- – --</span>
+                            <span id="buyZoneDist" class="text-[11px] font-bold text-emerald-300">--%</span>
+                        </div>
+                        <div class="grid grid-cols-3 gap-1.5 text-[10.5px] font-mono">
+                            <div class="rounded-lg bg-[#0b0e14]/80 border border-[#262b38] p-1.5 text-center">
+                                <div class="text-[#8a93a6] text-[9.5px]">Entry</div>
+                                <div id="bzEntry" class="font-bold text-white">--</div>
+                            </div>
+                            <div class="rounded-lg bg-[#0b0e14]/80 border border-rose-500/25 p-1.5 text-center">
+                                <div class="text-rose-400 text-[9.5px]">SL</div>
+                                <div id="bzSl" class="font-bold text-rose-400">--</div>
+                            </div>
+                            <div class="rounded-lg bg-[#0b0e14]/80 border border-emerald-500/25 p-1.5 text-center">
+                                <div class="text-emerald-400 text-[9.5px]">TP2</div>
+                                <div id="bzTp" class="font-bold text-emerald-400">--</div>
+                            </div>
+                        </div>
+                        <button id="useBuyZoneBtn" type="button"
+                            class="w-full py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-[#0b0e14] text-xs font-extrabold transition cursor-pointer shadow-md shadow-emerald-500/15">
+                            ប្រើតម្លៃនេះក្នុង Calculator (BUY)
+                        </button>
+                    </div>
+
+                    <!-- SELL ZONE CARD -->
+                    <div class="rounded-xl p-3.5 border border-rose-500/35 bg-gradient-to-br from-rose-500/10 to-[#0d111a] flex flex-col gap-2.5">
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center gap-2">
+                                <span class="w-2 h-2 rounded-full bg-rose-400"></span>
+                                <span class="text-xs font-extrabold text-rose-400 uppercase tracking-wider">▼ SELL Zone (R1 – R2)</span>
+                            </div>
+                            <span id="sellZoneBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#1e222d] border border-[#2a2e39] text-[#9aa4b8]">AWAY</span>
+                        </div>
+                        <div class="flex items-baseline justify-between font-mono">
+                            <span id="sellZoneRange" class="text-sm font-extrabold text-white">-- – --</span>
+                            <span id="sellZoneDist" class="text-[11px] font-bold text-rose-300">--%</span>
+                        </div>
+                        <div class="grid grid-cols-3 gap-1.5 text-[10.5px] font-mono">
+                            <div class="rounded-lg bg-[#0b0e14]/80 border border-[#262b38] p-1.5 text-center">
+                                <div class="text-[#8a93a6] text-[9.5px]">Entry</div>
+                                <div id="szEntry" class="font-bold text-white">--</div>
+                            </div>
+                            <div class="rounded-lg bg-[#0b0e14]/80 border border-rose-500/25 p-1.5 text-center">
+                                <div class="text-rose-400 text-[9.5px]">SL</div>
+                                <div id="szSl" class="font-bold text-rose-400">--</div>
+                            </div>
+                            <div class="rounded-lg bg-[#0b0e14]/80 border border-emerald-500/25 p-1.5 text-center">
+                                <div class="text-emerald-400 text-[9.5px]">TP2</div>
+                                <div id="szTp" class="font-bold text-emerald-400">--</div>
+                            </div>
+                        </div>
+                        <button id="useSellZoneBtn" type="button"
+                            class="w-full py-2 rounded-lg bg-rose-500 hover:bg-rose-400 text-white text-xs font-extrabold transition cursor-pointer shadow-md shadow-rose-500/15">
+                            ប្រើតម្លៃនេះក្នុង Calculator (SELL)
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Interactive 6-Point Strict Confirmation Checklist -->
+                <div>
+                    <div class="flex items-center justify-between mb-2">
+                        <h3 id="checklistTitle" class="text-xs font-bold uppercase tracking-wider text-white">
+                            លក្ខខណ្ឌបញ្ជាក់ទាំង ៦ (6/6 Strict Checklist)
+                        </h3>
+                        <span id="checklistProgressText" class="font-mono text-xs font-bold text-amber-300">0/6 Checked</span>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5" id="checklistGrid">
+                        <label class="check-item flex items-start gap-2.5 p-2.5 rounded-xl bg-[#0d111a] border border-[#262b38] hover:border-amber-500/40 cursor-pointer transition select-none">
+                            <input type="checkbox" class="confirm-cb mt-0.5 w-4 h-4 accent-emerald-500 rounded cursor-pointer">
+                            <div class="leading-tight">
+                                <div class="text-xs font-bold text-white">1. EMA 21 / 50 Cross</div>
+                                <div class="text-[10.5px] text-[#8a93a6] mt-0.5">EMA 21 ឆ្លង EMA 50 តាមទិសដៅ Trend</div>
+                            </div>
+                        </label>
+                        <label class="check-item flex items-start gap-2.5 p-2.5 rounded-xl bg-[#0d111a] border border-[#262b38] hover:border-amber-500/40 cursor-pointer transition select-none">
+                            <input type="checkbox" class="confirm-cb mt-0.5 w-4 h-4 accent-emerald-500 rounded cursor-pointer">
+                            <div class="leading-tight">
+                                <div class="text-xs font-bold text-white">2. RSI (14) Momentum</div>
+                                <div class="text-[10.5px] text-[#8a93a6] mt-0.5">BUY: RSI &gt; 50 | SELL: RSI &lt; 50</div>
+                            </div>
+                        </label>
+                        <label class="check-item flex items-start gap-2.5 p-2.5 rounded-xl bg-[#0d111a] border border-[#262b38] hover:border-amber-500/40 cursor-pointer transition select-none">
+                            <input type="checkbox" class="confirm-cb mt-0.5 w-4 h-4 accent-emerald-500 rounded cursor-pointer">
+                            <div class="leading-tight">
+                                <div class="text-xs font-bold text-white">3. Candle Close Confirmed</div>
+                                <div class="text-[10.5px] text-[#8a93a6] mt-0.5">ទៀនបិទបញ្ជាក់លើ Timeframe បច្ចុប្បន្ន</div>
+                            </div>
+                        </label>
+                        <label class="check-item flex items-start gap-2.5 p-2.5 rounded-xl bg-[#0d111a] border border-[#262b38] hover:border-amber-500/40 cursor-pointer transition select-none">
+                            <input type="checkbox" class="confirm-cb mt-0.5 w-4 h-4 accent-emerald-500 rounded cursor-pointer">
+                            <div class="leading-tight">
+                                <div class="text-xs font-bold text-white">4. Key S/R Zone Touch</div>
+                                <div class="text-[10.5px] text-[#8a93a6] mt-0.5">តម្លៃប៉ះ BUY (S1–Pivot) ឬ SELL (R1–R2)</div>
+                            </div>
+                        </label>
+                        <label class="check-item flex items-start gap-2.5 p-2.5 rounded-xl bg-[#0d111a] border border-[#262b38] hover:border-amber-500/40 cursor-pointer transition select-none">
+                            <input type="checkbox" class="confirm-cb mt-0.5 w-4 h-4 accent-emerald-500 rounded cursor-pointer">
+                            <div class="leading-tight">
+                                <div class="text-xs font-bold text-white">5. Market Structure (BOS)</div>
+                                <div class="text-[10.5px] text-[#8a93a6] mt-0.5">BOS / CHOCH បញ្ជាក់ទិសដៅច្បាស់</div>
+                            </div>
+                        </label>
+                        <label class="check-item flex items-start gap-2.5 p-2.5 rounded-xl bg-[#0d111a] border border-[#262b38] hover:border-amber-500/40 cursor-pointer transition select-none">
+                            <input type="checkbox" class="confirm-cb mt-0.5 w-4 h-4 accent-emerald-500 rounded cursor-pointer">
+                            <div class="leading-tight">
+                                <div class="text-xs font-bold text-white">6. Risk:Reward ≥ 1:2</div>
+                                <div class="text-[10.5px] text-[#8a93a6] mt-0.5">TP/SL មានផលចំណេញ ≥ 2 ដងនៃហានិភ័យ</div>
+                            </div>
+                        </label>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 6. TRADING JOURNAL TABLE (localStorage + CSV Export) -->
+            <section class="glass-panel rounded-2xl p-4 shadow-2xl">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                    <div>
+                        <h2 id="journalTitle" class="text-sm font-extrabold text-white">តារាងកត់ត្រា Trade (Trading Journal)</h2>
+                        <p id="journalStats" class="text-[11px] font-mono text-[#9aa4b8] mt-0.5">Trades: 0 | Win Rate: 0% | Net P&amp;L: +$0.00</p>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button id="exportCsvBtn" type="button"
+                            class="px-3 py-1.5 rounded-lg bg-[#1e222d] hover:bg-[#2a2e39] border border-[#2a2e39] text-white text-xs font-bold transition cursor-pointer">
+                            Export CSV
+                        </button>
+                        <button id="clearJournalBtn" type="button"
+                            class="px-3 py-1.5 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/40 text-rose-300 text-xs font-bold transition cursor-pointer">
+                            លុបទាំងអស់
+                        </button>
+                    </div>
+                </div>
+                <div class="overflow-x-auto thin-scroll">
+                    <table class="w-full text-left border-collapse min-w-[700px]">
+                        <thead class="text-[10.5px] text-[#8a93a6] border-b border-[#262b38]">
+                            <tr>
+                                <th class="py-2 pr-2 font-semibold">ម៉ោង</th>
+                                <th class="py-2 px-2 font-semibold">Side</th>
+                                <th class="py-2 px-2 font-semibold">Entry</th>
+                                <th class="py-2 px-2 font-semibold">SL</th>
+                                <th class="py-2 px-2 font-semibold">TP1</th>
+                                <th class="py-2 px-2 font-semibold">TP2</th>
+                                <th class="py-2 px-2 font-semibold">TP3</th>
+                                <th class="py-2 px-2 font-semibold">Lot</th>
+                                <th class="py-2 px-2 font-semibold">Result</th>
+                                <th class="py-2 px-2 font-semibold text-right">P&amp;L ($)</th>
+                                <th class="py-2 pl-2 font-semibold text-center">លុប</th>
+                            </tr>
+                        </thead>
+                        <tbody id="journalBody" class="text-[11.5px] font-mono divide-y divide-[#1d2230]">
+                            <tr>
+                                <td colspan="11" class="py-6 text-center text-[#787b86] font-sans text-xs">
+                                    No trades recorded yet. Use the Swing Calculator to add a trade.
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </div>
+
+        <!-- RIGHT SIDEBAR: Entry Conditions + Swing High/Low Calculator -->
+        <aside class="xl:col-span-4 flex flex-col gap-3.5 min-w-0">
+
+            <!-- 5A. ENTRY CONDITIONS CARD -->
+            <section class="glass-panel rounded-2xl p-4 shadow-2xl">
+                <div class="flex items-center justify-between gap-2 mb-3">
+                    <h2 id="entryCondTitle" class="text-sm font-extrabold text-white">លក្ខខណ្ឌចូល Entry (XAUUSD M15)</h2>
+                    <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/40 text-amber-300 shrink-0">
+                        Confirmed Close
+                    </span>
+                </div>
+                <div class="flex flex-col gap-2.5">
+                    <div class="rounded-xl p-3 border border-emerald-500/35 bg-emerald-500/10">
+                        <div class="text-xs font-extrabold text-emerald-400">▲ BUY Entry (បិទទៀន M15)</div>
+                        <p class="text-[11px] text-[#cfd6e6] mt-1 leading-relaxed">
+                            EMA 21 កាត់ឡើងលើ EMA 50 + RSI (14) &gt; 50 • Entry = Close Price • SL = Swing Low − Buffer (ឬ 1.5×ATR)
+                        </p>
+                    </div>
+                    <div class="rounded-xl p-3 border border-rose-500/35 bg-rose-500/10">
+                        <div class="text-xs font-extrabold text-rose-400">▼ SELL Entry (បិទទៀន M15)</div>
+                        <p class="text-[11px] text-[#cfd6e6] mt-1 leading-relaxed">
+                            EMA 21 កាត់ចុះក្រោម EMA 50 + RSI (14) &lt; 50 • Entry = Close Price • SL = Swing High + Buffer (ឬ 1.5×ATR)
+                        </p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 5B. SWING HIGH / LOW CALCULATOR -->
+            <section class="glass-panel rounded-2xl p-4 shadow-2xl flex flex-col gap-3">
+                <div class="flex items-center justify-between">
+                    <h2 id="calcTitle" class="text-sm font-extrabold text-white">គណនា Swing High / Low ស្វ័យប្រវត្តិ</h2>
+                    <span id="calcPairBadge" class="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-[#0b0e14] border border-[#2a2e39] text-sky-400">XAUUSD</span>
+                </div>
+
+                <!-- BUY / SELL Side Toggle -->
+                <div class="grid grid-cols-2 gap-1.5 bg-[#0b0e14] border border-[#262b38] rounded-xl p-1">
+                    <button id="calcBuyBtn" type="button"
+                        class="py-2 rounded-lg text-xs font-extrabold transition cursor-pointer bg-emerald-500 text-[#0b0e14] shadow-md">
+                        BUY
+                    </button>
+                    <button id="calcSellBtn" type="button"
+                        class="py-2 rounded-lg text-xs font-bold transition cursor-pointer text-[#8a93a6] hover:text-white">
+                        SELL
+                    </button>
+                </div>
+
+                <!-- Input Grid -->
+                <div class="flex flex-col gap-2.5 text-xs">
+                    <label class="flex flex-col gap-1">
+                        <span class="text-[11px] text-[#9aa4b8] font-semibold">តម្លៃ Entry</span>
+                        <input id="calcEntry" type="number" step="any" value="3636.00"
+                            class="w-full bg-[#0b0e14] border border-[#2a2e39] focus:border-amber-400 rounded-lg px-3 py-2 font-mono font-bold text-white outline-none transition">
+                    </label>
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <label class="flex flex-col gap-1">
+                            <span class="text-[11px] text-[#9aa4b8] font-semibold">Swing High</span>
+                            <input id="calcSwingHigh" type="number" step="any" value="3641.00"
+                                class="w-full bg-[#0b0e14] border border-[#2a2e39] focus:border-amber-400 rounded-lg px-3 py-2 font-mono font-bold text-white outline-none transition">
+                        </label>
+                        <label class="flex flex-col gap-1">
+                            <span class="text-[11px] text-[#9aa4b8] font-semibold">Swing Low</span>
+                            <input id="calcSwingLow" type="number" step="any" value="3632.00"
+                                class="w-full bg-[#0b0e14] border border-[#2a2e39] focus:border-amber-400 rounded-lg px-3 py-2 font-mono font-bold text-white outline-none transition">
+                        </label>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <label class="flex flex-col gap-1">
+                            <span class="text-[11px] text-[#9aa4b8] font-semibold">SL Buffer ($)</span>
+                            <input id="calcBuffer" type="number" step="any" value="1.00"
+                                class="w-full bg-[#0b0e14] border border-[#2a2e39] focus:border-amber-400 rounded-lg px-3 py-2 font-mono font-bold text-white outline-none transition">
+                        </label>
+                        <label class="flex flex-col gap-1">
+                            <span class="text-[11px] text-[#9aa4b8] font-semibold">Balance ($)</span>
+                            <input id="calcBalance" type="number" step="any" value="1000"
+                                class="w-full bg-[#0b0e14] border border-[#2a2e39] focus:border-amber-400 rounded-lg px-3 py-2 font-mono font-bold text-white outline-none transition">
+                        </label>
+                    </div>
+                    <label class="flex flex-col gap-1">
+                        <span class="text-[11px] text-[#9aa4b8] font-semibold">Risk (%)</span>
+                        <input id="calcRiskPct" type="number" step="0.1" min="0.1" max="100" value="1"
+                            class="w-full bg-[#0b0e14] border border-[#2a2e39] focus:border-amber-400 rounded-lg px-3 py-2 font-mono font-bold text-white outline-none transition">
+                    </label>
+                </div>
+
+                <!-- Auto-Calculated Results -->
+                <div class="flex flex-col gap-1.5 text-xs font-mono pt-1">
+                    <div class="flex items-center justify-between px-3 py-2 rounded-lg bg-[#0b0e14] border border-[#262b38]">
+                        <span class="text-[#9aa4b8] font-sans font-semibold">Entry</span>
+                        <strong id="outEntry" class="text-white">3636.00</strong>
+                    </div>
+                    <div class="flex items-center justify-between px-3 py-2 rounded-lg bg-rose-500/10 border border-rose-500/35">
+                        <span class="text-rose-400 font-sans font-bold">SL</span>
+                        <strong id="outSl" class="text-rose-400">3631.00</strong>
+                    </div>
+                    <div class="flex items-center justify-between px-3 py-2 rounded-lg bg-emerald-500/10 border border-emerald-500/25">
+                        <span class="text-emerald-300 font-sans font-semibold">TP1 (1:1)</span>
+                        <strong id="outTp1" class="text-emerald-300">3641.00</strong>
+                    </div>
+                    <div class="flex items-center justify-between px-3 py-2 rounded-lg bg-emerald-500/10 border border-emerald-500/35">
+                        <span class="text-emerald-400 font-sans font-bold">TP2 (1:2)</span>
+                        <strong id="outTp2" class="text-emerald-400">3646.00</strong>
+                    </div>
+                    <div class="flex items-center justify-between px-3 py-2 rounded-lg bg-emerald-500/15 border border-emerald-500/45">
+                        <span class="text-emerald-300 font-sans font-bold">TP3 (1:3)</span>
+                        <strong id="outTp3" class="text-emerald-300">3651.00</strong>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2 pt-1">
+                        <div class="rounded-lg bg-[#0b0e14] border border-[#262b38] p-2 text-center">
+                            <div class="text-[10px] text-[#8a93a6] font-sans">Risk Amount ($)</div>
+                            <div id="outRiskUsd" class="font-bold text-amber-400 mt-0.5">$10.00</div>
+                        </div>
+                        <div class="rounded-lg bg-[#0b0e14] border border-[#2962ff]/35 p-2 text-center">
+                            <div class="text-[10px] text-[#7aa2ff] font-sans">Lot Size</div>
+                            <div id="outLot" class="font-bold text-white mt-0.5">0.02</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Add to Journal Button -->
+                <button id="addToJournalBtn" type="button"
+                    class="w-full py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-yellow-500 hover:from-amber-400 hover:to-yellow-400 text-[#0b0e14] text-xs font-extrabold transition cursor-pointer shadow-lg shadow-amber-500/15">
+                    + កត់ត្រាចូល Trading Journal
+                </button>
+            </section>
+        </aside>
+    </main>
+
+    <!-- Non-blocking Toast Notification (replaces alert()) -->
+    <div id="toastBox" class="fixed bottom-4 right-4 z-50 hidden px-4 py-2.5 rounded-xl bg-[#131722] border border-amber-500/40 text-white text-xs font-bold shadow-2xl"></div>
+
+    <!-- Official TradingView Widget Script -->
+    <script type="text/javascript" src="https://s3.tradingview.com/tv.js"></script>
+    <script>
+        // ==================== APPLICATION STATE ====================
+        const state = {
+            symbol: 'OANDA:XAUUSD',
+            tf: '15',
+            lang: 'km',
+            alertOn: false,
+            livePrice: 3637.03,
+            confirmDir: 'BUY',
+            calcSide: 'BUY',
+            journal: []
+        };
+
+        const SYMBOL_META = {
+            'OANDA:XAUUSD':    { short: 'XAUUSD',  decimals: 2, defaultPrice: 3637.03, range: 18,   contractSize: 100,    binance: null },
+            'BINANCE:BTCUSDT': { short: 'BTCUSDT', decimals: 2, defaultPrice: 94200,   range: 950,  contractSize: 1,      binance: 'BTCUSDT' },
+            'BINANCE:ETHUSDT': { short: 'ETHUSDT', decimals: 2, defaultPrice: 3380,    range: 45,   contractSize: 1,      binance: 'ETHUSDT' },
+            'FX:EURUSD':       { short: 'EURUSD',  decimals: 5, defaultPrice: 1.04650, range: 0.004,contractSize: 100000, binance: null }
+        };
+
+        const TF_SECONDS = { '1': 60, '5': 300, '15': 900, '30': 1800, '60': 3600, '240': 14400, 'D': 86400 };
+        const TF_LABELS = { '1': 'M1', '5': 'M5', '15': 'M15', '30': 'M30', '60': 'H1', '240': 'H4', 'D': '1D' };
+
+        const JOURNAL_KEY = 'pannda_trading_journal_v2';
+
+        // Utility: Toast notification (never use alert())
+        let toastTimer = null;
+        function showToast(msg, colorClass = 'border-amber-500/40 text-white') {
+            const box = document.getElementById('toastBox');
+            box.textContent = msg;
+            box.className = `fixed bottom-4 right-4 z-50 px-4 py-2.5 rounded-xl bg-[#131722] border text-xs font-bold shadow-2xl ${colorClass}`;
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => box.classList.add('hidden'), 2600);
+        }
+
+        function fmt(val) {
+            const d = (SYMBOL_META[state.symbol] || { decimals: 2 }).decimals;
+            return Number(val).toFixed(d);
+        }
+
+        // ==================== WEB AUDIO API SOUND ====================
+        function playBeep(freq = 880, duration = 0.16) {
+            try {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                const ctx = new AudioCtx();
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(freq, ctx.currentTime);
+                gain.gain.setValueAtTime(0.14, ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start();
+                osc.stop(ctx.currentTime + duration);
+            } catch (e) {
+                console.warn('Web Audio API unavailable:', e);
+            }
+        }
+
+        // ==================== TRADINGVIEW WIDGET ====================
+        function renderTradingView() {
+            const container = document.getElementById('tv_chart_container');
+            container.innerHTML = '';
+            const mount = document.createElement('div');
+            mount.id = 'tv_widget_' + Date.now();
+            mount.style.width = '100%';
+            mount.style.height = '100%';
+            container.appendChild(mount);
+
+            try {
+                new TradingView.widget({
+                    autosize: true,
+                    symbol: state.symbol,
+                    interval: state.tf,
+                    timezone: 'Asia/Phnom_Penh',
+                    theme: 'dark',
+                    style: '1',
+                    locale: 'en',
+                    toolbar_bg: '#131722',
+                    backgroundColor: '#131722',
+                    gridColor: 'rgba(42, 46, 57, 0.45)',
+                    enable_publishing: false,
+                    allow_symbol_change: true,
+                    save_image: true,
+                    studies: ['MAExp@tv-basicstudies', 'RSI@tv-basicstudies'],
+                    container_id: mount.id
+                });
+            } catch (e) {
+                container.innerHTML = '<div class="w-full h-full flex items-center justify-center text-xs text-[#8a93a6] p-6">Unable to load TradingView widget. Check your internet connection.</div>';
+            }
+
+            const meta = SYMBOL_META[state.symbol] || { short: state.symbol };
+            const tfLbl = TF_LABELS[state.tf] || state.tf;
+            document.getElementById('brandSubtitle').textContent = `TradingView ផ្ទាល់ • ${meta.short} ${tfLbl} • Sessions, Alert & Trading Journal`;
+            document.getElementById('entryCondTitle').textContent = `លក្ខខណ្ឌចូល Entry (${meta.short} ${tfLbl})`;
+            document.getElementById('calcPairBadge').textContent = meta.short;
+            document.getElementById('countdownTf').textContent = `${tfLbl}:`;
+        }
+
+        // ==================== LIVE CLOCKS, COUNTDOWN & SESSIONS ====================
+        function updateClocksAndSessions() {
+            const now = new Date();
+            const ictStr = now.toLocaleTimeString('en-GB', { timeZone: 'Asia/Phnom_Penh', hour12: false });
+            const utcStr = now.toLocaleTimeString('en-GB', { timeZone: 'UTC', hour12: false });
+            document.getElementById('clockICT').textContent = ictStr;
+            document.getElementById('clockUTC').textContent = utcStr;
+
+            // Candle countdown
+            const step = TF_SECONDS[state.tf] || 900;
+            const epochSec = Math.floor(now.getTime() / 1000);
+            const rem = step - (epochSec % step);
+            const mm = String(Math.floor((rem % 3600) / 60)).padStart(2, '0');
+            const ss = String(rem % 60).padStart(2, '0');
+            const hh = Math.floor(rem / 3600);
+            document.getElementById('candleCountdown').textContent = hh > 0 ? `${String(hh).padStart(2, '0')}:${mm}:${ss}` : `${mm}:${ss}`;
+
+            // Weekend check (UTC Saturday = 6, Sunday = 0)
+            const utcDay = now.getUTCDay();
+            const utcHour = now.getUTCHours();
+            const isWeekend = (utcDay === 6) || (utcDay === 0);
+            document.getElementById('weekendBadge').classList.toggle('hidden', !isWeekend);
+
+            const setSession = (cardId, badgeId, isOpen) => {
+                const badge = document.getElementById(badgeId);
+                const card = document.getElementById(cardId);
+                if (isOpen && !isWeekend) {
+                    badge.textContent = '● OPEN';
+                    badge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/40 text-emerald-400 shrink-0';
+                    card.className = 'rounded-xl bg-[#131722] border border-emerald-500/35 px-3 py-2 flex items-center justify-between gap-2 transition';
+                } else {
+                    badge.textContent = '● CLOSED';
+                    badge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#1e222d] border border-[#2a2e39] text-[#8a93a6] shrink-0';
+                    card.className = 'rounded-xl bg-[#131722] border border-[#262b38] px-3 py-2 flex items-center justify-between gap-2 transition';
+                }
+            };
+
+            setSession('sessionAsiaCard', 'sessionAsiaBadge', utcHour >= 0 && utcHour < 9);
+            setSession('sessionLondonCard', 'sessionLondonBadge', utcHour >= 8 && utcHour < 17);
+            setSession('sessionNYCard', 'sessionNYBadge', utcHour >= 13 && utcHour < 22);
+        }
+
+        // ==================== CONFIRM 6/6 & S/R ZONES ====================
+        function getPivotLevels(price) {
+            const meta = SYMBOL_META[state.symbol] || SYMBOL_META['OANDA:XAUUSD'];
+            const r = meta.range;
+            const P = price;
+            return {
+                S2: P - r * 1.0,
+                S1: P - r * 0.5,
+                Pivot: P,
+                R1: P + r * 0.5,
+                R2: P + r * 1.0
+            };
+        }
+
+        function updateZonesAndMeter() {
+            const p = state.livePrice;
+            const lv = getPivotLevels(p);
+            const meta = SYMBOL_META[state.symbol] || SYMBOL_META['OANDA:XAUUSD'];
+
+            document.getElementById('meterLivePrice').textContent = fmt(p);
+            document.getElementById('lvlS2').textContent = fmt(lv.S2);
+            document.getElementById('lvlS1').textContent = fmt(lv.S1);
+            document.getElementById('lvlPivot').textContent = fmt(lv.Pivot);
+            document.getElementById('lvlR1').textContent = fmt(lv.R1);
+            document.getElementById('lvlR2').textContent = fmt(lv.R2);
+
+            // Live marker position (0% = S2, 100% = R2)
+            const pct = Math.max(2, Math.min(98, ((p - lv.S2) / (lv.R2 - lv.S2)) * 100));
+            document.getElementById('livePriceMarker').style.left = `${pct}%`;
+
+            // BUY Zone (S1 -> Pivot) & SELL Zone (R1 -> R2)
+            const bzEntry = (lv.S1 + lv.Pivot) / 2;
+            const bzSl = lv.S2;
+            const bzTp = bzEntry + (bzEntry - bzSl) * 2;
+            document.getElementById('buyZoneRange').textContent = `${fmt(lv.S1)} – ${fmt(lv.Pivot)}`;
+            document.getElementById('buyZoneDist').textContent = `${(((bzEntry - p) / p) * 100).toFixed(2)}%`;
+            document.getElementById('bzEntry').textContent = fmt(bzEntry);
+            document.getElementById('bzSl').textContent = fmt(bzSl);
+            document.getElementById('bzTp').textContent = fmt(bzTp);
+            const inBuy = p >= lv.S1 && p <= lv.Pivot;
+            document.getElementById('buyZoneBadge').textContent = inBuy ? 'IN ZONE' : 'AWAY';
+            document.getElementById('buyZoneBadge').className = inBuy
+                ? 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-500/50 text-emerald-300'
+                : 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#1e222d] border border-[#2a2e39] text-[#9aa4b8]';
+
+            const szEntry = (lv.R1 + lv.R2) / 2;
+            const szSl = szEntry + meta.range * 0.5;
+            const szTp = szEntry - (szSl - szEntry) * 2;
+            document.getElementById('sellZoneRange').textContent = `${fmt(lv.R1)} – ${fmt(lv.R2)}`;
+            document.getElementById('sellZoneDist').textContent = `+${(((szEntry - p) / p) * 100).toFixed(2)}%`;
+            document.getElementById('szEntry').textContent = fmt(szEntry);
+            document.getElementById('szSl').textContent = fmt(szSl);
+            document.getElementById('szTp').textContent = fmt(szTp);
+            const inSell = p >= lv.R1 && p <= lv.R2;
+            document.getElementById('sellZoneBadge').textContent = inSell ? 'IN ZONE' : 'AWAY';
+            document.getElementById('sellZoneBadge').className = inSell
+                ? 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-500/20 border border-rose-500/50 text-rose-300'
+                : 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#1e222d] border border-[#2a2e39] text-[#9aa4b8]';
+        }
+
+        function updateConfirmationUI() {
+            const cbs = Array.from(document.querySelectorAll('.confirm-cb'));
+            const checked = cbs.filter(cb => cb.checked).length;
+            const pct = Math.round((checked / 6) * 100);
+            const circumference = 314.16;
+            const offset = circumference - (circumference * pct) / 100;
+
+            const gaugeProg = document.getElementById('gaugeProgress');
+            gaugeProg.style.strokeDashoffset = offset;
+            document.getElementById('gaugePct').textContent = `${pct}%`;
+            document.getElementById('gaugeCount').textContent = `${checked} / 6`;
+            document.getElementById('checklistProgressText').textContent = `${checked}/6 Checked`;
+
+            const banner = document.getElementById('confirmHeroBanner');
+            const dot = document.getElementById('heroStatusDot');
+            const kicker = document.getElementById('heroStatusKicker');
+            const text = document.getElementById('heroStatusText');
+            const desc = document.getElementById('heroStatusDesc');
+            const gCount = document.getElementById('gaugeCount');
+
+            // Highlight checked items
+            document.querySelectorAll('.check-item').forEach((el, idx) => {
+                if (cbs[idx].checked) {
+                    el.className = state.confirmDir === 'BUY'
+                        ? 'check-item flex items-start gap-2.5 p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/45 cursor-pointer transition select-none'
+                        : 'check-item flex items-start gap-2.5 p-2.5 rounded-xl bg-rose-500/10 border border-rose-500/45 cursor-pointer transition select-none';
+                } else {
+                    el.className = 'check-item flex items-start gap-2.5 p-2.5 rounded-xl bg-[#0d111a] border border-[#262b38] hover:border-amber-500/40 cursor-pointer transition select-none';
+                }
+            });
+
+            if (checked === 6) {
+                if (state.confirmDir === 'BUY') {
+                    banner.className = 'hero-buy rounded-2xl border border-emerald-500/60 bg-gradient-to-r from-emerald-500/20 via-[#131722]/90 to-[#0d111a]/90 p-4 flex flex-col sm:flex-row items-center justify-between gap-4 transition-all duration-300';
+                    dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400 animate-live';
+                    kicker.className = 'text-[11px] font-bold uppercase tracking-widest text-emerald-300';
+                    kicker.textContent = 'ALL 6/6 CONDITIONS VERIFIED';
+                    text.className = 'text-xl sm:text-2xl font-extrabold tracking-tight text-emerald-400';
+                    text.textContent = 'CONFIRM BUY / អាចទិញបាន (6/6)';
+                    desc.textContent = 'គ្រប់លក្ខខណ្ឌទាំង ៦ ត្រូវបានបញ្ជាក់រួចរាល់ — អាចរៀបចំផែនការ BUY តាម Stop Loss & Lot Size បាន។';
+                    gaugeProg.setAttribute('stroke', '#10b981');
+                    gCount.className = 'font-mono text-[11px] font-bold text-emerald-300 mt-1';
+                } else {
+                    banner.className = 'hero-sell rounded-2xl border border-rose-500/60 bg-gradient-to-r from-rose-500/20 via-[#131722]/90 to-[#0d111a]/90 p-4 flex flex-col sm:flex-row items-center justify-between gap-4 transition-all duration-300';
+                    dot.className = 'w-2.5 h-2.5 rounded-full bg-rose-400 animate-live';
+                    kicker.className = 'text-[11px] font-bold uppercase tracking-widest text-rose-300';
+                    kicker.textContent = 'ALL 6/6 CONDITIONS VERIFIED';
+                    text.className = 'text-xl sm:text-2xl font-extrabold tracking-tight text-rose-400';
+                    text.textContent = 'CONFIRM SELL / អាចលក់បាន (6/6)';
+                    desc.textContent = 'គ្រប់លក្ខខណ្ឌទាំង ៦ ត្រូវបានបញ្ជាក់រួចរាល់ — អាចរៀបចំផែនការ SELL តាម Stop Loss & Lot Size បាន។';
+                    gaugeProg.setAttribute('stroke', '#f43f5e');
+                    gCount.className = 'font-mono text-[11px] font-bold text-rose-300 mt-1';
+                }
+                if (state.alertOn) playBeep(980, 0.22);
+            } else {
+                banner.className = 'hero-wait rounded-2xl border border-amber-500/40 bg-gradient-to-r from-amber-500/12 via-[#131722]/90 to-[#0d111a]/90 p-4 flex flex-col sm:flex-row items-center justify-between gap-4 transition-all duration-300';
+                dot.className = 'w-2.5 h-2.5 rounded-full bg-amber-400 animate-live';
+                kicker.className = 'text-[11px] font-bold uppercase tracking-widest text-amber-300';
+                kicker.textContent = 'STRICT CONFIRMATION GATE';
+                text.className = 'text-xl sm:text-2xl font-extrabold tracking-tight text-amber-300';
+                text.textContent = `WAIT / រង់ចាំគ្រប់លក្ខខណ្ឌ (${checked}/6)`;
+                desc.textContent = `ត្រូវការបញ្ជាក់ ${6 - checked} លក្ខខណ្ឌទៀត ដើម្បីដោះសោសញ្ញា CONFIRM ${state.confirmDir} (6/6)។`;
+                gaugeProg.setAttribute('stroke', '#f59e0b');
+                gCount.className = 'font-mono text-[11px] font-bold text-amber-300 mt-1';
+            }
+        }
+
+        async function syncLivePriceFromApi() {
+            const meta = SYMBOL_META[state.symbol];
+            const badge = document.getElementById('syncSourceBadge');
+            if (meta && meta.binance) {
+                try {
+                    const res = await fetch(`https://api.binance.com/api/v3/ticker/price?symbol=${meta.binance}`);
+                    if (!res.ok) throw new Error('HTTP ' + res.status);
+                    const data = await res.json();
+                    state.livePrice = parseFloat(data.price);
+                    document.getElementById('livePriceInput').value = fmt(state.livePrice);
+                    badge.textContent = 'BINANCE LIVE';
+                    badge.className = 'text-[9px] font-mono px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30';
+                    updateZonesAndMeter();
+                    showToast(`Synced ${meta.short}: ${fmt(state.livePrice)}`, 'border-emerald-500/40 text-emerald-300');
+                    return;
+                } catch (e) {
+                    console.warn('Binance sync failed:', e);
+                }
+            }
+            badge.textContent = 'MANUAL';
+            badge.className = 'text-[9px] font-mono px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30';
+            showToast('For XAUUSD/EURUSD, type live TradingView price & click Apply.');
+        }
+
+        // ==================== SWING HIGH / LOW CALCULATOR ====================
+        function recalcSwing() {
+            const entry = parseFloat(document.getElementById('calcEntry').value) || 0;
+            const sh = parseFloat(document.getElementById('calcSwingHigh').value) || entry;
+            const slLow = parseFloat(document.getElementById('calcSwingLow').value) || entry;
+            const buf = parseFloat(document.getElementById('calcBuffer').value) || 0;
+            const bal = parseFloat(document.getElementById('calcBalance').value) || 0;
+            const riskPct = parseFloat(document.getElementById('calcRiskPct').value) || 1;
+            const meta = SYMBOL_META[state.symbol] || SYMBOL_META['OANDA:XAUUSD'];
+
+            const isBuy = state.calcSide === 'BUY';
+            const stopLoss = isBuy ? (slLow - buf) : (sh + buf);
+            const dist = Math.max(Math.abs(entry - stopLoss), 0.00001);
+            const tp1 = isBuy ? entry + dist * 1 : entry - dist * 1;
+            const tp2 = isBuy ? entry + dist * 2 : entry - dist * 2;
+            const tp3 = isBuy ? entry + dist * 3 : entry - dist * 3;
+            const riskUsd = bal * (riskPct / 100);
+            const lot = riskUsd / (dist * meta.contractSize);
+
+            document.getElementById('outEntry').textContent = fmt(entry);
+            document.getElementById('outSl').textContent = fmt(stopLoss);
+            document.getElementById('outTp1').textContent = fmt(tp1);
+            document.getElementById('outTp2').textContent = fmt(tp2);
+            document.getElementById('outTp3').textContent = fmt(tp3);
+            document.getElementById('outRiskUsd').textContent = `$${riskUsd.toFixed(2)}`;
+            document.getElementById('outLot').textContent = Math.max(0.01, lot).toFixed(2);
+        }
+
+        function setCalcSide(side) {
+            state.calcSide = side;
+            const buyBtn = document.getElementById('calcBuyBtn');
+            const sellBtn = document.getElementById('calcSellBtn');
+            if (side === 'BUY') {
+                buyBtn.className = 'py-2 rounded-lg text-xs font-extrabold transition cursor-pointer bg-emerald-500 text-[#0b0e14] shadow-md';
+                sellBtn.className = 'py-2 rounded-lg text-xs font-bold transition cursor-pointer text-[#8a93a6] hover:text-white';
+            } else {
+                sellBtn.className = 'py-2 rounded-lg text-xs font-extrabold transition cursor-pointer bg-rose-500 text-white shadow-md';
+                buyBtn.className = 'py-2 rounded-lg text-xs font-bold transition cursor-pointer text-[#8a93a6] hover:text-white';
+            }
+            recalcSwing();
+        }
+
+        // ==================== TRADING JOURNAL (localStorage) ====================
+        function loadJournal() {
+            try {
+                state.journal = JSON.parse(localStorage.getItem(JOURNAL_KEY) || '[]');
+            } catch (e) {
+                state.journal = [];
+            }
+            renderJournal();
+        }
+
+        function saveJournal() {
+            localStorage.setItem(JOURNAL_KEY, JSON.stringify(state.journal));
+        }
+
+        function renderJournal() {
+            const tbody = document.getElementById('journalBody');
+            const total = state.journal.length;
+            const wins = state.journal.filter(t => t.result === 'WIN').length;
+            const netPnl = state.journal.reduce((acc, t) => acc + (parseFloat(t.pnl) || 0), 0);
+            const winRate = total ? Math.round((wins / total) * 100) : 0;
+
+            document.getElementById('journalStats').textContent =
+                `Trades: ${total} | Win Rate: ${winRate}% | Net P&L: ${netPnl >= 0 ? '+' : ''}$${netPnl.toFixed(2)}`;
+
+            if (!total) {
+                tbody.innerHTML = '<tr><td colspan="11" class="py-6 text-center text-[#787b86] font-sans text-xs">No trades recorded yet. Use the Swing Calculator to add a trade.</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = state.journal.map((t, i) => `
+                <tr class="hover:bg-[#1a1f2c]/60 transition">
+                    <td class="py-2 pr-2 text-[#9aa4b8]">${t.time}</td>
+                    <td class="py-2 px-2"><span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${t.side === 'BUY' ? 'bg-emerald-500/15 text-emerald-400' : 'bg-rose-500/15 text-rose-400'}">${t.side}</span></td>
+                    <td class="py-2 px-2 text-white font-bold">${t.entry}</td>
+                    <td class="py-2 px-2 text-rose-400">${t.sl}</td>
+                    <td class="py-2 px-2 text-emerald-300">${t.tp1}</td>
+                    <td class="py-2 px-2 text-emerald-400">${t.tp2}</td>
+                    <td class="py-2 px-2 text-emerald-300">${t.tp3}</td>
+                    <td class="py-2 px-2 text-white">${t.lot}</td>
+                    <td class="py-2 px-2">
+                        <select data-idx="${i}" class="journal-res bg-[#0b0e14] border border-[#2a2e39] rounded px-1.5 py-0.5 text-[10px] font-bold text-white cursor-pointer">
+                            <option value="OPEN" ${t.result === 'OPEN' ? 'selected' : ''}>OPEN</option>
+                            <option value="WIN" ${t.result === 'WIN' ? 'selected' : ''}>WIN</option>
+                            <option value="LOSS" ${t.result === 'LOSS' ? 'selected' : ''}>LOSS</option>
+                        </select>
+                    </td>
+                    <td class="py-2 px-2 text-right font-bold ${t.pnl >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${t.pnl >= 0 ? '+' : ''}${Number(t.pnl).toFixed(2)}</td>
+                    <td class="py-2 pl-2 text-center">
+                        <button data-del="${i}" type="button" class="journal-del text-rose-400 hover:text-rose-300 font-bold cursor-pointer">✕</button>
+                    </td>
+                </tr>
+            `).join('');
+
+            tbody.querySelectorAll('.journal-del').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    state.journal.splice(Number(btn.dataset.del), 1);
+                    saveJournal();
+                    renderJournal();
+                });
+            });
+
+            tbody.querySelectorAll('.journal-res').forEach(sel => {
+                sel.addEventListener('change', () => {
+                    const idx = Number(sel.dataset.idx);
+                    const tr = state.journal[idx];
+                    tr.result = sel.value;
+                    if (sel.value === 'WIN') tr.pnl = Math.abs(tr.riskUsd) * 2;
+                    else if (sel.value === 'LOSS') tr.pnl = -Math.abs(tr.riskUsd);
+                    else tr.pnl = 0;
+                    saveJournal();
+                    renderJournal();
+                });
+            });
+        }
+
+        function exportJournalCsv() {
+            if (!state.journal.length) {
+                showToast('No journal rows to export.');
+                return;
+            }
+            const headers = ['Time', 'Side', 'Entry', 'SL', 'TP1', 'TP2', 'TP3', 'Lot', 'Result', 'PnL'];
+            const rows = state.journal.map(t => [t.time, t.side, t.entry, t.sl, t.tp1, t.tp2, t.tp3, t.lot, t.result, t.pnl].join(','));
+            const blob = new Blob([headers.join(',') + '\n' + rows.join('\n')], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `pannda_journal_${Date.now()}.csv`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('CSV exported successfully!', 'border-emerald-500/40 text-emerald-300');
+        }
+
+        // ==================== EVENT LISTENERS ====================
+        document.getElementById('symbolSelect').addEventListener('change', (e) => {
+            state.symbol = e.target.value;
+            const meta = SYMBOL_META[state.symbol] || SYMBOL_META['OANDA:XAUUSD'];
+            state.livePrice = meta.defaultPrice;
+            document.getElementById('livePriceInput').value = fmt(meta.defaultPrice);
+            document.getElementById('calcEntry').value = fmt(meta.defaultPrice);
+            document.getElementById('calcSwingHigh').value = fmt(meta.defaultPrice + meta.range * 0.28);
+            document.getElementById('calcSwingLow').value = fmt(meta.defaultPrice - meta.range * 0.22);
+            renderTradingView();
+            updateZonesAndMeter();
+            recalcSwing();
+            if (meta.binance) syncLivePriceFromApi();
+        });
+
+        document.getElementById('tfSelect').addEventListener('change', (e) => {
+            state.tf = e.target.value;
+            renderTradingView();
+            updateClocksAndSessions();
+        });
+
+        document.getElementById('alertToggleBtn').addEventListener('click', () => {
+            state.alertOn = !state.alertOn;
+            document.getElementById('alertToggleText').textContent = state.alertOn ? 'Alert: ON' : 'Alert: OFF';
+            document.getElementById('alertDot').className = state.alertOn ? 'w-2 h-2 rounded-full bg-emerald-400 animate-live' : 'w-2 h-2 rounded-full bg-[#5d6577]';
+            if (state.alertOn) playBeep(880, 0.12);
+        });
+
+        document.getElementById('testSoundBtn').addEventListener('click', () => {
+            playBeep(880, 0.18);
+            showToast('Sound test played (Web Audio API)', 'border-emerald-500/40 text-emerald-300');
+        });
+
+        document.getElementById('langToggleBtn').addEventListener('click', () => {
+            state.lang = state.lang === 'km' ? 'en' : 'km';
+            const isEn = state.lang === 'en';
+            document.getElementById('sessionsTitle').textContent = isEn ? 'Market Sessions (UTC+7)' : 'ម៉ោងទីផ្សារ (Market Sessions — UTC+7)';
+            document.getElementById('chartHeaderTitle').textContent = isEn ? 'Live TradingView Chart (MAExp + RSI)' : 'TradingView Chart ផ្ទាល់ (MAExp + RSI)';
+            document.getElementById('confirmSectionTitle').textContent = isEn ? 'BUY / SELL Entry Confirmation — Confirm 6/6' : 'បញ្ជាក់កន្លែង BUY / SELL — Confirm 6/6';
+            document.getElementById('journalTitle').textContent = isEn ? 'Trading Journal' : 'តារាងកត់ត្រា Trade (Trading Journal)';
+            document.getElementById('calcTitle').textContent = isEn ? 'Auto Swing High / Low Calculator' : 'គណនា Swing High / Low ស្វ័យប្រវត្តិ';
+            document.getElementById('clearJournalBtn').textContent = isEn ? 'Clear All' : 'លុបទាំងអស់';
+        });
+
+        document.getElementById('applyLivePriceBtn').addEventListener('click', () => {
+            const val = parseFloat(document.getElementById('livePriceInput').value);
+            if (!isNaN(val) && val > 0) {
+                state.livePrice = val;
+                updateZonesAndMeter();
+                showToast(`Live price updated: ${fmt(val)}`, 'border-amber-500/40 text-amber-300');
+            }
+        });
+
+        document.getElementById('syncApiBtn').addEventListener('click', syncLivePriceFromApi);
+
+        document.getElementById('dirBuyBtn').addEventListener('click', () => {
+            state.confirmDir = 'BUY';
+            document.getElementById('dirBuyBtn').className = 'px-3.5 py-1.5 rounded-lg text-xs font-extrabold transition cursor-pointer bg-emerald-500 text-[#0b0e14] shadow-lg shadow-emerald-500/20';
+            document.getElementById('dirSellBtn').className = 'px-3.5 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer bg-[#1a1f2c] text-[#9aa4b8] border border-[#2a2e39] hover:text-white';
+            updateConfirmationUI();
+        });
+
+        document.getElementById('dirSellBtn').addEventListener('click', () => {
+            state.confirmDir = 'SELL';
+            document.getElementById('dirSellBtn').className = 'px-3.5 py-1.5 rounded-lg text-xs font-extrabold transition cursor-pointer bg-rose-500 text-white shadow-lg shadow-rose-500/20';
+            document.getElementById('dirBuyBtn').className = 'px-3.5 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer bg-[#1a1f2c] text-[#9aa4b8] border border-[#2a2e39] hover:text-white';
+            updateConfirmationUI();
+        });
+
+        document.getElementById('autoCheckBtn').addEventListener('click', () => {
+            document.querySelectorAll('.confirm-cb').forEach(cb => { cb.checked = false; });
+            updateConfirmationUI();
+        });
+
+        document.querySelectorAll('.confirm-cb').forEach(cb => cb.addEventListener('change', updateConfirmationUI));
+
+        document.getElementById('useBuyZoneBtn').addEventListener('click', () => {
+            const lv = getPivotLevels(state.livePrice);
+            const entry = (lv.S1 + lv.Pivot) / 2;
+            document.getElementById('calcEntry').value = fmt(entry);
+            document.getElementById('calcSwingLow').value = fmt(lv.S2);
+            document.getElementById('calcSwingHigh').value = fmt(lv.R1);
+            setCalcSide('BUY');
+            showToast('Loaded BUY Zone into Calculator', 'border-emerald-500/40 text-emerald-300');
+        });
+
+        document.getElementById('useSellZoneBtn').addEventListener('click', () => {
+            const lv = getPivotLevels(state.livePrice);
+            const entry = (lv.R1 + lv.R2) / 2;
+            document.getElementById('calcEntry').value = fmt(entry);
+            document.getElementById('calcSwingHigh').value = fmt(lv.R2);
+            document.getElementById('calcSwingLow').value = fmt(lv.S1);
+            setCalcSide('SELL');
+            showToast('Loaded SELL Zone into Calculator', 'border-rose-500/40 text-rose-300');
+        });
+
+        document.getElementById('calcBuyBtn').addEventListener('click', () => setCalcSide('BUY'));
+        document.getElementById('calcSellBtn').addEventListener('click', () => setCalcSide('SELL'));
+
+        ['calcEntry', 'calcSwingHigh', 'calcSwingLow', 'calcBuffer', 'calcBalance', 'calcRiskPct'].forEach(id => {
+            document.getElementById(id).addEventListener('input', recalcSwing);
+        });
+
+        document.getElementById('addToJournalBtn').addEventListener('click', () => {
+            const bal = parseFloat(document.getElementById('calcBalance').value) || 0;
+            const riskPct = parseFloat(document.getElementById('calcRiskPct').value) || 1;
+            const row = {
+                time: new Date().toLocaleTimeString('en-GB', { timeZone: 'Asia/Phnom_Penh', hour: '2-digit', minute: '2-digit' }),
+                side: state.calcSide,
+                entry: document.getElementById('outEntry').textContent,
+                sl: document.getElementById('outSl').textContent,
+                tp1: document.getElementById('outTp1').textContent,
+                tp2: document.getElementById('outTp2').textContent,
+                tp3: document.getElementById('outTp3').textContent,
+                lot: document.getElementById('outLot').textContent,
+                result: 'OPEN',
+                riskUsd: bal * (riskPct / 100),
+                pnl: 0
+            };
+            state.journal.unshift(row);
+            saveJournal();
+            renderJournal();
+            showToast(`Added ${row.side} trade to Journal!`, 'border-amber-500/40 text-amber-300');
+        });
+
+        document.getElementById('exportCsvBtn').addEventListener('click', exportJournalCsv);
+        document.getElementById('clearJournalBtn').addEventListener('click', () => {
+            state.journal = [];
+            saveJournal();
+            renderJournal();
+            showToast('Journal cleared.');
+        });
+
+        // ==================== INITIALIZATION ====================
+        window.onload = function () {
+            renderTradingView();
+            updateClocksAndSessions();
+            setInterval(updateClocksAndSessions, 1000);
+            updateZonesAndMeter();
+            updateConfirmationUI();
+            recalcSwing();
+            loadJournal();
+        };
+    </script>
+</body>
+</html>
